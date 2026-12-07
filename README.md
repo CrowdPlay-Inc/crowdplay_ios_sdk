@@ -26,6 +26,9 @@ and `FLUTTER_BUILD_MODE=release`. Resolve packages before invoking the scripts.
 Hosts consuming the precompiled Dart artifacts do not need Flutter installed.
 Xcode compiles the native source packages and resources.
 
+Custom containers that manage their own UIKit appearance transitions should
+forward them to the CrowdPlay child view controller.
+
 ## Example and release automation
 
 Open `Example/crowdplaysdk.xcodeproj` after generating the complete SDK export.

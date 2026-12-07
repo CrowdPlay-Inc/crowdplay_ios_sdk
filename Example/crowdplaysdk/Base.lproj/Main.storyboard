@@ -35,6 +35,13 @@
                                                 <fontDescription key="fontDescription" type="system" pointSize="14"/>
                                                 <textInputTraits key="textInputTraits"/>
                                             </textField>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="sdk-initialize-button">
+                                                <rect key="frame" x="32.5" y="103" width="310" height="35"/>
+                                                <state key="normal" title="Initialize SDK"/>
+                                                <connections>
+                                                    <action selector="initializeSdkTapped:" destination="vXZ-lx-hvc" eventType="touchUpInside" id="sdk-initialize-action"/>
+                                                </connections>
+                                            </button>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BcM-Ku-6fd">
                                                 <rect key="frame" x="32.5" y="103" width="310" height="34.5"/>
                                                 <state key="normal" title="Button"/>
@@ -114,6 +121,9 @@
                                         </subviews>
                                         <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
+                                            <constraint firstItem="sdk-initialize-button" firstAttribute="top" secondItem="9jE-0f-gCw" secondAttribute="bottom" constant="8" id="sdk-initialize-top"/>
+                                            <constraint firstItem="sdk-initialize-button" firstAttribute="leading" secondItem="9jE-0f-gCw" secondAttribute="leading" id="sdk-initialize-leading"/>
+                                            <constraint firstItem="sdk-initialize-button" firstAttribute="trailing" secondItem="9jE-0f-gCw" secondAttribute="trailing" id="sdk-initialize-trailing"/>
                                             <constraint firstItem="tabs-launch-button" firstAttribute="top" secondItem="BcM-Ku-6fd" secondAttribute="bottom" constant="8" id="tabs-button-top"/>
                                             <constraint firstItem="tabs-launch-button" firstAttribute="leading" secondItem="BcM-Ku-6fd" secondAttribute="leading" id="tabs-button-leading"/>
                                             <constraint firstItem="tabs-launch-button" firstAttribute="trailing" secondItem="BcM-Ku-6fd" secondAttribute="trailing" id="tabs-button-trailing"/>
@@ -124,7 +134,7 @@
                                             <constraint firstItem="nTx-kt-j3F" firstAttribute="trailing" secondItem="9jE-0f-gCw" secondAttribute="trailing" id="CrP-HA-1vO"/>
                                             <constraint firstItem="aNA-NK-5VC" firstAttribute="leading" secondItem="74D-BU-zYP" secondAttribute="leading" id="D2U-43-WXa"/>
                                             <constraint firstItem="dx8-6d-Sl6" firstAttribute="trailing" secondItem="BcM-Ku-6fd" secondAttribute="trailing" id="DUt-7H-cyP"/>
-                                            <constraint firstItem="BcM-Ku-6fd" firstAttribute="top" secondItem="9jE-0f-gCw" secondAttribute="bottom" constant="8" id="EPV-mD-C9a"/>
+                                            <constraint firstItem="BcM-Ku-6fd" firstAttribute="top" secondItem="sdk-initialize-button" secondAttribute="bottom" constant="8" id="EPV-mD-C9a"/>
                                             <constraint firstItem="74D-BU-zYP" firstAttribute="leading" secondItem="9jE-0f-gCw" secondAttribute="leading" id="EQ2-HO-a4D"/>
                                             <constraint firstItem="dx8-6d-Sl6" firstAttribute="leading" secondItem="BcM-Ku-6fd" secondAttribute="leading" id="Ef1-N3-TLP"/>
                                             <constraint firstItem="nTx-kt-j3F" firstAttribute="leading" secondItem="74D-BU-zYP" secondAttribute="leading" id="FS7-ty-ast"/>
@@ -177,6 +187,9 @@
                         </constraints>
                     </view>
                     <connections>
+                        <outlet property="initializeButton" destination="sdk-initialize-button" id="sdk-initialize-outlet"/>
+                        <outlet property="launchButton" destination="BcM-Ku-6fd" id="sdk-launch-outlet"/>
+                        <outlet property="launchTabsButton" destination="tabs-launch-button" id="sdk-tabs-outlet"/>
                         <outlet property="qrImageView" destination="loyalty-qr" id="qr-outlet"/>
                         <outlet property="apiKeyInput" destination="9jE-0f-gCw" id="39g-mZ-dsz"/>
                         <outlet property="authStatusLabel" destination="YtZ-vj-3UY" id="rVi-va-UY2"/>

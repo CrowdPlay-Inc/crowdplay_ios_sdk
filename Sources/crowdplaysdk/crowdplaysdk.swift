@@ -45,11 +45,45 @@ extension UIDevice {
     }
 }
 
+private final class CrowdPlayViewController: FlutterViewController {
+    private(set) var hasAppeared = false
+    var onVisibilityChanged: (() -> Void)?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        for name in [UIScene.didEnterBackgroundNotification, UIScene.didActivateNotification] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(crowdPlaySceneVisibilityChanged(_:)), name: name, object: nil)
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        hasAppeared = true
+        onVisibilityChanged?()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        hasAppeared = false
+        super.viewDidDisappear(animated)
+        onVisibilityChanged?()
+    }
+
+    @objc private func crowdPlaySceneVisibilityChanged(_ notification: Notification) {
+        guard let scene = viewIfLoaded?.window?.windowScene,
+              notification.object as? UIScene === scene else { return }
+        onVisibilityChanged?()
+    }
+}
+
 public class CrowdplaySdk {
     public static let shared = CrowdplaySdk()
     lazy var flutterEngine = FlutterEngine(name: "CrowdPlay Flutter engine")
     private var apiKeyChannel: FlutterMethodChannel?
-    var flutterViewController: FlutterViewController?
+    private var flutterViewController: CrowdPlayViewController?
+    private var renderingObservation: NSKeyValueObservation?
+    private var visibilityReady = false
+    private var lastReportedVisibility: Bool?
     private var apiKey = ""
     private var notificationToken = ""
     private var authToken: [String: String] = [:]
@@ -97,84 +131,105 @@ public class CrowdplaySdk {
 
         flutterEngine.run()
 
-        apiKeyChannel = FlutterMethodChannel(
+        let channel = FlutterMethodChannel(
             name: "crowdplay.flutter", binaryMessenger: flutterEngine.binaryMessenger)
+        apiKeyChannel = channel
         // shortcut: buffer 10 startup calls, add a readiness handshake if startup can exceed this.
-        apiKeyChannel!.resizeBuffer(10)
-        apiKeyChannel!.setMethodCallHandler {
-            (call: FlutterMethodCall, result: @escaping FlutterResult) in
-            if call.method == "initialization" {
-                result(self.apiKey)
-            } else if call.method == "CLOSE_CROWDPLAY" {
-                self.flutterViewController?.dismiss(animated: true)
-                self.presentingViewController = nil
-            } else if call.method == "getNativeNotificationToken" {
-                if self.notificationToken == "" {
-                    DispatchQueue.main.async {
-                        UIApplication.shared.registerForRemoteNotifications()
-                    }
+        channel.resizeBuffer(10)
+        channel.setMethodCallHandler(handleFlutterMethodCall(_:result:))
+        // Used to connect plugins (only if you have plugins with iOS platform code).
+        GeneratedPluginRegistrant.register(with: self.flutterEngine)
+    }
+
+    private func handleFlutterMethodCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        switch call.method {
+        case "initialization":
+            result(apiKey)
+        case "cpVisibilityReady":
+            visibilityReady = true
+            lastReportedVisibility = nil
+            result(nil)
+            reportVisibility()
+        case "CLOSE_CROWDPLAY":
+            flutterViewController?.dismiss(animated: true)
+            presentingViewController = nil
+        case "getNativeNotificationToken":
+            if notificationToken.isEmpty {
+                DispatchQueue.main.async {
+                    UIApplication.shared.registerForRemoteNotifications()
                 }
-                result(self.notificationToken)
-            } else if call.method == "getApnsMode" {
-                result(
-                    UIDevice.current.pushEnvironment == .development ? "development" : "production")
-            } else if call.method == "getAuthToken" {
-                result(self.authToken)
-            } else if call.method == "getLinkedAccounts" {
-                result(self.linkedAccounts)
-            } else if call.method == "getUrlScheme" {
-                result(self.appUrlScheme)
-            } else if call.method == "showVenueNextWallet" {
-                self.showVenueNextWalletHandler?();
-                result(true)
-            } else if call.method == "authResult" {
-                if let args = call.arguments as? [String: Any] {
-                    let authResult = CrowdPlayAuthResult(
-                        success: args["success"] as? Bool ?? false,
-                        method: args["method"] as? String,
-                        error: args["error"] as? String,
-                        errorCode: args["errorCode"] as? String
-                    )
-                    self.pendingAuthCompletion?(authResult)
-                    self.pendingAuthCompletion = nil
-                }
-                result(nil)
-            } else if call.method == "requestFreshToken" {
-                guard let handler = self.tokenRefreshHandler else {
-                    result(nil)
-                    return
-                }
-                Task {
-                    if let freshToken = await handler() {
-                        result(["token": freshToken.token, "provider": freshToken.provider])
-                    } else {
-                        result(nil)
-                    }
-                }
-            } else if call.method == "onAuthStateChanged" {
-                if let args = call.arguments as? [String: Any],
-                   let stateStr = args["state"] as? String,
-                   let state = CrowdPlayAuthState(rawValue: stateStr) {
-                    self.onAuthStateChanged?(state)
-                }
-                result(nil)
-            } else if call.method == "onPointsChanged" {
-                if let args = call.arguments as? [String: Any],
-                   let points = args["points"] as? Double {
-                    self.onPointsChanged?(points)
-                }
-                result(nil)
-            } else if call.method == "onLoyaltyCodeChanged" {
-                let args = call.arguments as? [String: Any]
-                self.onLoyaltyCodeChanged?(
-                    args?["code"] as? String,
-                    args?["description"] as? String
-                )
+            }
+            result(notificationToken)
+        case "getApnsMode":
+            result(UIDevice.current.pushEnvironment == .development ? "development" : "production")
+        case "getUrlScheme":
+            result(appUrlScheme)
+        case "showVenueNextWallet":
+            showVenueNextWalletHandler?()
+            result(true)
+        default:
+            handleAccountMethodCall(call, result: result)
+        }
+    }
+
+    private func handleAccountMethodCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        let arguments = call.arguments as? [String: Any]
+        switch call.method {
+        case "getAuthToken":
+            result(authToken)
+        case "getLinkedAccounts":
+            result(linkedAccounts)
+        case "authResult":
+            completeAuth(arguments)
+            result(nil)
+        case "requestFreshToken":
+            requestFreshToken(result: result)
+        case "onAuthStateChanged":
+            if let stateValue = arguments?["state"] as? String,
+               let state = CrowdPlayAuthState(rawValue: stateValue) {
+                onAuthStateChanged?(state)
+            }
+            result(nil)
+        case "onPointsChanged":
+            if let points = arguments?["points"] as? Double {
+                onPointsChanged?(points)
+            }
+            result(nil)
+        case "onLoyaltyCodeChanged":
+            onLoyaltyCodeChanged?(
+                arguments?["code"] as? String,
+                arguments?["description"] as? String
+            )
+            result(nil)
+        default:
+            break
+        }
+    }
+
+    private func completeAuth(_ arguments: [String: Any]?) {
+        guard let arguments else { return }
+        let authResult = CrowdPlayAuthResult(
+            success: arguments["success"] as? Bool ?? false,
+            method: arguments["method"] as? String,
+            error: arguments["error"] as? String,
+            errorCode: arguments["errorCode"] as? String
+        )
+        pendingAuthCompletion?(authResult)
+        pendingAuthCompletion = nil
+    }
+
+    private func requestFreshToken(result: @escaping FlutterResult) {
+        guard let handler = tokenRefreshHandler else {
+            result(nil)
+            return
+        }
+        Task {
+            if let freshToken = await handler() {
+                result(["token": freshToken.token, "provider": freshToken.provider])
+            } else {
                 result(nil)
             }
         }
-        // Used to connect plugins (only if you have plugins with iOS platform code).
-        GeneratedPluginRegistrant.register(with: self.flutterEngine)
     }
 
     public func viewController() -> FlutterViewController? {
@@ -187,7 +242,7 @@ public class CrowdplaySdk {
         }
 
         flutterEngine.isGpuDisabled = false
-        let viewController = FlutterViewController(
+        let viewController = CrowdPlayViewController(
             engine: flutterEngine, nibName: nil, bundle: nil)
         viewController.modalPresentationStyle = .fullScreen
 
@@ -208,7 +263,31 @@ public class CrowdplaySdk {
         viewController.splashScreenView = splashView
 
         flutterViewController = viewController
+        viewController.onVisibilityChanged = { [weak self] in self?.reportVisibility() }
+        // Flutter clears this flag when the app or scene backgrounds and sets it after a new frame.
+        renderingObservation = viewController.observe(\.isDisplayingFlutterUI) { [weak self] _, _ in
+            self?.reportVisibility()
+        }
         return viewController
+    }
+
+    private func reportVisibility() {
+        guard visibilityReady else { return }
+        let visible = isCrowdPlayVisible
+        guard lastReportedVisibility != visible else { return }
+        lastReportedVisibility = visible
+        apiKeyChannel?.invokeMethod("cpVisibilityChanged", arguments: visible)
+    }
+
+    private var isCrowdPlayVisible: Bool {
+        guard let controller = flutterViewController,
+              controller.hasAppeared,
+              controller.isDisplayingFlutterUI,
+              let window = controller.viewIfLoaded?.window else { return false }
+        if let scene = window.windowScene {
+            return scene.activationState == .foregroundActive || scene.activationState == .foregroundInactive
+        }
+        return UIApplication.shared.applicationState != .background
     }
 
     /// Public entry point for "make CrowdPlay visible now." Routes
