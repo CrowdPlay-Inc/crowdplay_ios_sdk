@@ -119,7 +119,7 @@ let package = Package(
         ),
         .binaryTarget(
             name: "Flutter",
-            path: "../../Frameworks/Flutter.xcframework"
+            path: "../../Frameworks/ShorebirdFlutter.xcframework"
         )
     ]
 )

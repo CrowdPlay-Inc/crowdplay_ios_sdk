@@ -16,6 +16,9 @@ class ViewController: UIViewController {
     @IBOutlet var authStatusLabel: UILabel?
     @IBOutlet var ssoProviderPicker: UIPickerView?
     @IBOutlet var ssoTokenField: UITextField?
+    @IBOutlet private var initializeButton: UIButton!
+    @IBOutlet private var launchButton: UIButton!
+    @IBOutlet private var launchTabsButton: UIButton!
 
     private let ssoProviders = [
         ("nbaid", "NBA ID"),
@@ -37,31 +40,56 @@ class ViewController: UIViewController {
         if let apiKey = UserDefaults.standard.string(forKey: "apiKey") {
             apiKeyInput?.text = apiKey
         }
+        configureSdkCallbacks()
+        if CrowdplaySdk.shared.isInitialized {
+            refreshAuthStatus()
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        updateSdkControls()
     }
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
     }
 
+    @IBAction func initializeSdkTapped(_ sender: UIButton) {
+        guard let apiKey = apiKeyInput?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !apiKey.isEmpty else {
+            authStatusLabel?.text = "Enter an API key to initialize the SDK."
+            return
+        }
+        view.endEditing(true)
+        CrowdplaySdk.shared.initialize(apiKey: apiKey, appUrlScheme: "cpsdkdemopod")
+        UserDefaults.standard.set(apiKey, forKey: "apiKey")
+        updateSdkControls()
+        refreshAuthStatus()
+    }
+
     @IBAction func launchCrowdplayTapped(_ sender: UIButton) {
-        guard initializeSdk() else { return }
         CrowdplaySdk.shared.presentCrowdplay(vc: self)
     }
 
     @IBAction func launchCrowdplayTabsTapped(_ sender: UIButton) {
-        guard initializeSdk(), let crowdplay = CrowdplaySdk.shared.viewController() else { return }
+        guard let crowdplay = CrowdplaySdk.shared.viewController() else { return }
         let tabs = CrowdplayTabsController(crowdplay: crowdplay)
         let navigation = UINavigationController(rootViewController: tabs)
         navigation.modalPresentationStyle = .fullScreen
         present(navigation, animated: true)
     }
 
-    private func initializeSdk() -> Bool {
-        guard let apiKey = apiKeyInput?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !apiKey.isEmpty else { return false }
+    private func updateSdkControls() {
+        let initialized = CrowdplaySdk.shared.isInitialized
+        initializeButton.isEnabled = !initialized
+        initializeButton.setTitle(initialized ? "SDK Initialized" : "Initialize SDK", for: .normal)
+        apiKeyInput?.isEnabled = !initialized
+        launchButton.isEnabled = initialized
+        launchTabsButton.isEnabled = initialized
+    }
 
-        CrowdplaySdk.shared.initialize(apiKey: apiKey, appUrlScheme: "cpsdkdemopod")
-
+    private func configureSdkCallbacks() {
         CrowdplaySdk.shared.showVenueNextWalletHandler = {
             print("showVenueNextWalletHandler called")
         }
@@ -94,21 +122,13 @@ class ViewController: UIViewController {
                 self?.qrImageView.image = code.flatMap(Self.qrImage(from:))
             }
         }
+    }
 
-        UserDefaults.standard.set(apiKey, forKey: "apiKey")
-
-        // Load initial auth status
+    private func refreshAuthStatus() {
         Task {
-            let isLoggedIn = try? await CrowdplaySdk.shared.loggedIn()
-            await MainActor.run {
-                if isLoggedIn == true {
-                    authStatusLabel?.text = "Auth Status: Logged In"
-                } else {
-                    authStatusLabel?.text = "Auth Status: Logged Out"
-                }
-            }
+            let isLoggedIn = (try? await CrowdplaySdk.shared.loggedIn()) == true
+            authStatusLabel?.text = isLoggedIn ? "Auth Status: Logged In" : "Auth Status: Logged Out"
         }
-        return true
     }
 
     @IBAction func updatePointsTapped(_ sender: UIButton) {
