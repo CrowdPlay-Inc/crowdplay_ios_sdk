@@ -1,7 +1,7 @@
 {
-  "revision": "81cdc326130d49e9a1b78297544e61ba24f4a5e0",
-  "build_number": 10033,
-  "version": "2.10033",
+  "revision": "d81bdc439fcbb3399da63226cf29b4f29a7dfe5c",
+  "build_number": 10045,
+  "version": "2.10045",
   "shorebird_app_id": "ac772a71-055f-40fc-a80e-f412588ca280",
   "example_app_id": "5130212f-1773-4bcf-9158-0d6c4bd15986",
   "ios_plugins": [
@@ -30,5 +30,5 @@
     "webview_flutter_wkwebview"
   ],
   "platform": "ios",
-  "payload_sha256": "71aa40304b17b196fcb239a357f0c2a9dab568db7bce4cda27de9e5d15a558a3"
+  "payload_sha256": "9c5c8411ae6399de77837893ca49e25229713b17ea3e470688de5f58524808da"
 }
