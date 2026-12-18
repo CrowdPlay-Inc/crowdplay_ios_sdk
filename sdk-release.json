@@ -1,34 +1,4 @@
 {
-  "revision": "1b1c5f55cfd2d15f15c5e2d3c59e9117b26a4c78",
-  "build_number": 10067,
-  "version": "2.10067",
-  "shorebird_app_id": "ac772a71-055f-40fc-a80e-f412588ca280",
-  "example_app_id": "5130212f-1773-4bcf-9158-0d6c4bd15986",
-  "ios_plugins": [
-    "app_links",
-    "audioplayers_darwin",
-    "device_info_plus",
-    "firebase_auth",
-    "firebase_core",
-    "firebase_database",
-    "firebase_messaging",
-    "flutter_local_notifications",
-    "flutter_secure_storage_darwin",
-    "flutter_wallet_card",
-    "image_picker_ios",
-    "location",
-    "mobile_scanner",
-    "package_info_plus",
-    "path_provider_foundation",
-    "rtl_sdk",
-    "sentry_flutter",
-    "share_plus",
-    "shared_preferences_foundation",
-    "sqflite_darwin",
-    "url_launcher_ios",
-    "vibration",
-    "webview_flutter_wkwebview"
-  ],
-  "platform": "ios",
-  "payload_sha256": "b0565bb83ff989298dd2e213c2457590937f932799d714a23909ca35a3350804"
+  "version": "2.10180",
+  "release_sha256": "8a032631246da0dd9b26741730991896c51b4ed1acbfa1cd388eff57d24053b4"
 }
