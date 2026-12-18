@@ -11,17 +11,8 @@ Add a generated SDK release through its Git URL in Xcode and select the
 Use iOS 16 or later and Xcode 26.2 or later with the Firebase 13 exports. Resolve
 the host's Firebase dependencies and the SDK's dependencies as one compatible graph.
 
-Set `FLUTTER_SWIFT_PACKAGE_OUTPUT` to the SDK checkout's `SwiftPackages` directory
-and `FLUTTER_BUILD_MODE=release`. Resolve packages before invoking the scripts.
-
-1. Add a scheme build pre-action, using the host target's build settings:
-   `/bin/sh "$FLUTTER_SWIFT_PACKAGE_OUTPUT/Scripts/flutter_integration.sh" prebuild`.
-2. Add a build phase:
-   `/bin/sh "$FLUTTER_SWIFT_PACKAGE_OUTPUT/Scripts/flutter_integration.sh" assemble`.
-   Disable dependency analysis and use input file list
-   `$(FLUTTER_SWIFT_PACKAGE_OUTPUT)/Scripts/FlutterAssembleInputs.xcfilelist`.
-3. Preserve the host's URL scheme and forward supported app links to
-   `CrowdplaySdk.shared.handleAppLink(appLink:vc:)` as demonstrated by the example app.
+Preserve the host's URL scheme and forward supported app links to
+`CrowdplaySdk.shared.handleAppLink(appLink:vc:)` as demonstrated by the example app.
 
 Hosts consuming the precompiled Dart artifacts do not need Flutter installed.
 Xcode compiles the native source packages and resources.
@@ -29,19 +20,21 @@ Xcode compiles the native source packages and resources.
 Custom containers that manage their own UIKit appearance transitions should
 forward them to the CrowdPlay child view controller.
 
-## Example and release automation
+## Example
 
-Open `Example/crowdplaysdk.xcodeproj` after generating the complete SDK export.
-The example consumes the root package and configures Flutter's integration scripts.
+Before building the example, place the Firebase configuration for your iOS app
+at `Example/crowdplaysdk/GoogleService-Info.plist`. Keep this file local.
+
+Once the complete SDK export is available, open `Example/crowdplaysdk.xcodeproj`
+and use the bundle identifier registered for that app in Firebase.
+The example consumes the root package.
 
 The example retains its SSO, logout, points and loyalty QR-code demonstrations.
 Its original callback scheme, `cpsdkdemopod`, and notification-permission behavior
 are preserved.
 
-`Example` contains its own Gemfile, lockfile and Fastlane configuration. For a
-signed example archive, run `bundle install` and `bundle exec fastlane build` from
-that directory with the required signing credentials configured. Keep
-`Example/gc_keys.json` private; it is ignored by Git.
+To run the example on a device, select your development team and configure
+signing for the example target in Xcode.
 
 ## Author
 
